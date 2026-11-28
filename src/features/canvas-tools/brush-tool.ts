@@ -54,6 +54,11 @@ export class BrushTool implements CanvasInteraction {
         return success(undefined);
       }
 
+      const remaining = MAX_BRUSH_POINTS - totalPoints;
+      if (remaining <= 0) {
+        return success(undefined);
+      }
+
       const snapped = snapImagePointToGrid(
         point,
         inspection,
@@ -65,22 +70,26 @@ export class BrushTool implements CanvasInteraction {
       const distance = previous
         ? Math.hypot(snapped.value.x - previous.x, snapped.value.y - previous.y)
         : null;
-      const steps = distance === null ? 1 : Math.ceil(distance / spacing);
-      if (totalPoints + steps > MAX_BRUSH_POINTS) {
-        cancelled = true;
-        return failure({
-          code: "INVALID_INPUT",
-          message:
-            "This brush stroke is too long. Finish it in shorter strokes.",
-        });
-      }
-      if (!previous) stroke.push(snapped.value);
-      else {
+      const rawSteps = distance === null ? 1 : Math.ceil(distance / spacing);
+      const steps = Math.min(rawSteps, remaining);
+
+      if (!previous) {
+        stroke.push(snapped.value);
+      } else {
+        const targetX =
+          steps < rawSteps
+            ? previous.x + ((snapped.value.x - previous.x) * steps) / rawSteps
+            : snapped.value.x;
+        const targetY =
+          steps < rawSteps
+            ? previous.y + ((snapped.value.y - previous.y) * steps) / rawSteps
+            : snapped.value.y;
+
         for (let step = 1; step <= steps; step += 1) {
           const ratio = step / steps;
           stroke.push({
-            x: previous.x + (snapped.value.x - previous.x) * ratio,
-            y: previous.y + (snapped.value.y - previous.y) * ratio,
+            x: previous.x + (targetX - previous.x) * ratio,
+            y: previous.y + (targetY - previous.y) * ratio,
           });
         }
       }
@@ -94,16 +103,19 @@ export class BrushTool implements CanvasInteraction {
         cancelled
           ? null
           : {
-              kind: "brush",
-              strokes: strokes.map((stroke) => [...stroke]),
-              radius,
-            },
+            kind: "brush",
+            strokes: strokes
+              .filter((stroke) => stroke.length > 0)
+              .map((stroke) => [...stroke]),
+            radius,
+          },
       end(point) {
         if (cancelled) return success(null);
         const added = point && addSample(point);
         if (added && !added.ok) return added;
+        const nonEmptyStrokes = strokes.filter((stroke) => stroke.length > 0);
         return createBrushMaskFromStrokes(
-          strokes,
+          nonEmptyStrokes,
           radius,
           inspection.width,
           inspection.height,

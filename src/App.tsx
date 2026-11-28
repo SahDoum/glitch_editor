@@ -2455,9 +2455,7 @@ function App() {
                   onPointerCancel={(event) =>
                     canvasPointer.cancel(event.pointerId)
                   }
-                  onLostPointerCapture={(event) =>
-                    canvasPointer.cancel(event.pointerId)
-                  }
+                  onLostPointerCapture={(/*event*/) => { /* canvasPointer.cancel(event.pointerId) */ }}
                 >
                   <div
                     className={`preview-image-wrap ${maskToolView?.canvasClass ?? canvasInteraction?.canvasClass ?? ""} ${isPanning ? "is-panning" : ""}`}
