@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
+import { MAX_BRUSH_POINTS } from "../../src/document/masks";
 import { createCanvasToolControllers } from "../../src/features/canvas-tools/registry";
 import type {
   CanvasContext,
@@ -309,19 +310,27 @@ describe("canvas interactions", () => {
     gesture.move(pointer(2, -1, false));
     gesture.move(pointer(1, 1));
     gesture.move(pointer(20, 1));
+    const draft = publish.mock.lastCall?.[0].draft;
     expect(publish).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        draft: null,
-        error: expect.stringContaining("too long"),
+        draft: expect.objectContaining({ kind: "brush" }),
+        error: undefined,
       }),
     );
+    if (draft?.kind !== "brush") throw new Error("Expected a brush draft");
+    expect(draft.strokes.flat()).toHaveLength(MAX_BRUSH_POINTS);
+
     gesture.end(pointer(20, 1));
+    const mask = publish.mock.lastCall?.[0].selection?.mask;
     expect(publish).toHaveBeenLastCalledWith(
       expect.objectContaining({
         draft: null,
-        selection: undefined,
+        selection: expect.objectContaining({ autoApply: true }),
       }),
     );
+    const shape = mask?.shapes[0];
+    if (shape?.kind !== "brush") throw new Error("Expected a brush mask");
+    expect(shape.points).toHaveLength(MAX_BRUSH_POINTS);
   });
 
   it("drives an additional registered controller through the same command and pointer lifecycle", async () => {

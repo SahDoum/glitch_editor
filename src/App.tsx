@@ -2455,8 +2455,10 @@ function App() {
                   onPointerCancel={(event) =>
                     canvasPointer.cancel(event.pointerId)
                   }
-                  onLostPointerCapture={(event) =>
-                    canvasPointer.cancel(event.pointerId)
+                  onLostPointerCapture={
+                    (/*event*/) => {
+                      /* canvasPointer.cancel(event.pointerId) */
+                    }
                   }
                 >
                   <div
